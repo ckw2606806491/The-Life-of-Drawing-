@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Life of Drawing - 畫出精彩人生</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #f9f9f9;
+      color: #333;
+    }
+
+    header {
+      background-color: #4caf50;
+      color: white;
+      padding: 1rem 0;
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 2.5rem;
+    }
+
+    main {
+      padding: 1rem;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    .upload-section {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .upload-section input[type="file"] {
+      margin: 1rem 0;
+    }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+
+    .gallery-item {
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      padding: 1rem;
+      text-align: center;
+    }
+
+    .gallery-item img {
+      max-width: 100%;
+      border-radius: 8px;
+    }
+
+    .like-section, .comments-section {
+      margin-top: 1rem;
+      text-align: left;
+    }
+
+    .like-button {
+      background-color: #4caf50;
+      color: white;
+      border: none;
+      padding: 0.5rem 1rem;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .like-button:hover {
+      background-color: #45a049;
+    }
+
+    .comments-section textarea {
+      width: 100%;
+      padding: 0.5rem;
+      margin-bottom: 0.5rem;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+
+    .comments-section button {
+      background-color: #4caf50;
+      color: white;
+      border: none;
+      padding: 0.5rem 1rem;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .comments-section button:hover {
+      background-color: #45a049;
+    }
+
+    .comments-list {
+      margin-top: 1rem;
+    }
+
+    .comment {
+      background: #f1f1f1;
+      padding: 0.5rem;
+      margin-bottom: 0.5rem;
+      border-radius: 5px;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 2rem;
+      padding: 1rem 0;
+      background-color: #4caf50;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>The Life of Drawing</h1>
+    <p>畫出精彩人生！分享你的創意，欣賞他人的作品！</p>
+  </header>
+  <main>
+    <section class="upload-section">
+      <h2>上傳你的畫作</h2>
+      <input type="file" id="uploadInput" accept="image/*">
+      <button id="uploadButton">上傳</button>
+    </section>
+    <section>
+      <h2>畫廊</h2>
+      <div class="gallery" id="gallery"></div>
+    </section>
+  </main>
+  <footer>
+    <p>© 2025 The Life of Drawing. 保留所有權利.</p>
+  </footer>
+
+  <script>
+    // API 伺服器地址
+    const API_URL = 'http://localhost:5000/api/artworks';
+
+    const uploadInput = document.getElementById('uploadInput');
+    const uploadButton = document.getElementById('uploadButton');
+    const gallery = document.getElementById('gallery');
+
+    // 獲取所有作品
+    async function fetchArtworks() {
+      const response = await fetch(API_URL);
+      const artworks = await response.json();
+      gallery.innerHTML = ''; // 清空畫廊
+
+      artworks.forEach(artwork => {
+        const galleryItem = document.createElement('div');
+        galleryItem.classList.add('gallery-item');
+
+        // 添加圖片
+        const img = document.createElement('img');
+        img.src = artwork.imageUrl;
+
+        // 按讚功能
+        const likeSection = document.createElement('div');
+        likeSection.classList.add('like-section');
+        const likeButton = document.createElement('button');
+        likeButton.classList.add('like-button');
+        likeButton.innerText = `👍 按讚 (${artwork.likes})`;
+        likeButton.onclick = async () => {
+          await fetch(`${API_URL}/${artwork._id}/like`, { method: 'PATCH' });
+          fetchArtworks(); // 更新畫廊
+        };
+
+        // 留言功能
+        const commentsSection = document.createElement('div');
+        commentsSection.classList.add('comments-section');
+        const commentInput = document.createElement('textarea');
+        commentInput.placeholder = '留下你的留言...';
+        const commentButton = document.createElement('button');
+        commentButton.innerText = '留言';
+        commentButton.onclick = async () => {
+          const commentText = commentInput.value.trim();
+          if (commentText) {
+            await fetch(`${API_URL}/${artwork._id}/comments`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ text: commentText })
+            });
+            fetchArtworks(); // 更新畫廊
+          }
+        };
+
+        const commentsList = document.createElement('div');
+        commentsList.classList.add('comments-list');
+        artwork.comments.forEach(comment => {
+          const commentElement = document.createElement('div');
+          commentElement.classList.add('comment');
+          commentElement.innerText = comment.text;
+          commentsList.appendChild(commentElement);
+        });
+
+        commentsSection.appendChild(commentInput);
+        commentsSection.appendChild(commentButton);
+        commentsSection.appendChild(commentsList);
+
+        // 組合畫廊項目
+        likeSection.appendChild(likeButton);
+        galleryItem.appendChild(img);
+        galleryItem.appendChild(likeSection);
+        galleryItem.appendChild(commentsSection);
+        gallery.appendChild(galleryItem);
+      });
+    }
+
+    // 上傳圖片
+    uploadButton.addEventListener('click', async () => {
+      const file = uploadInput.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = async function(event) {
+          await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ imageUrl: event.target.result })
+          });
+          fetchArtworks(); // 更新畫廊
+        };
+        reader.readAsDataURL(file);
+        uploadInput.value = ''; // 清空輸入框
+      } else {
+        alert('請選擇一個圖片檔案！');
+      }
+    });
+
+    // 初始化畫廊
+    fetchArtworks();
+  </script>
+</body>
+</html>
